@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>笔记</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7f8;
+      --panel: #ffffff;
+      --panel-soft: #eef3f4;
+      --text: #182326;
+      --muted: #647174;
+      --line: #d8e0e2;
+      --accent: #1f7a6d;
+      --accent-dark: #145f55;
+      --danger: #b53333;
+      --shadow: 0 12px 28px rgba(27, 45, 49, 0.08);
+      font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .sidebar-header {
+      padding: 20px 18px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 750;
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 44px;
+      gap: 10px;
+    }
+
+    .search,
+    .title-input,
+    .body-input {
+      width: 100%;
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .search {
+      height: 42px;
+      border-radius: 8px;
+      padding: 0 12px;
+    }
+
+    .search:focus,
+    .title-input:focus,
+    .body-input:focus {
+      border-color: rgba(31, 122, 109, 0.75);
+      box-shadow: 0 0 0 3px rgba(31, 122, 109, 0.12);
+    }
+
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 42px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--accent);
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .icon-button:hover {
+      background: var(--accent-dark);
+    }
+
+    .notes-list {
+      flex: 1;
+      min-height: 0;
+      margin: 0;
+      padding: 8px;
+      overflow: auto;
+      list-style: none;
+    }
+
+    .note-item {
+      width: 100%;
+      display: block;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: left;
+      color: inherit;
+      background: transparent;
+    }
+
+    .note-item:hover {
+      background: var(--panel-soft);
+    }
+
+    .note-item.active {
+      background: #dfeeed;
+      outline: 1px solid rgba(31, 122, 109, 0.22);
+    }
+
+    .note-title {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .note-preview {
+      display: block;
+      min-height: 20px;
+      margin-top: 4px;
+      overflow: hidden;
+      color: var(--muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .note-date {
+      display: block;
+      margin-top: 8px;
+      color: #7a878a;
+      font-size: 12px;
+    }
+
+    .editor {
+      display: block;
+      min-width: 0;
+      min-height: 0;
+      padding: 24px;
+      background: linear-gradient(180deg, #fbfcfc 0%, #f5f7f8 100%);
+    }
+
+    .editor-shell {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .editor-header {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .delete-button {
+      min-width: 72px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 8px;
+      color: var(--danger);
+      background: #fff0f0;
+    }
+
+    .delete-button:hover {
+      background: #ffe3e3;
+    }
+
+    .title-input {
+      height: 46px;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 20px;
+      font-weight: 750;
+    }
+
+    .body-input {
+      min-width: 0;
+      min-height: 0;
+      resize: none;
+      border: 0;
+      border-radius: 0;
+      padding: 18px;
+      line-height: 1.7;
+    }
+
+    .body-input:focus {
+      box-shadow: inset 0 0 0 3px rgba(31, 122, 109, 0.1);
+    }
+
+    .empty-state {
+      display: none;
+      place-items: center;
+      height: 100%;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state.visible {
+      display: grid;
+    }
+
+    .empty-state strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text);
+      font-size: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 42vh 58vh;
+      }
+
+      .sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .editor {
+        padding: 12px;
+      }
+
+      .editor-header {
+        grid-template-columns: 1fr auto;
+      }
+
+      .status {
+        grid-column: 1 / -1;
+        order: 3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="笔记软件">
+    <aside class="sidebar" aria-label="笔记列表">
+      <header class="sidebar-header">
+        <div class="topline">
+          <h1>笔记</h1>
+          <span class="count" id="noteCount">0 条</span>
+        </div>
+        <div class="toolbar">
+          <input class="search" id="searchInput" type="search" placeholder="搜索标题或内容" aria-label="搜索标题或内容">
+          <button class="icon-button" id="newNoteButton" type="button" title="新建笔记" aria-label="新建笔记">+</button>
+        </div>
+      </header>
+      <ul class="notes-list" id="notesList" aria-label="全部笔记"></ul>
+    </aside>
+
+    <section class="editor" aria-label="笔记内容">
+      <div class="editor-shell" id="editorShell">
+        <div class="editor-header">
+          <input class="title-input" id="titleInput" type="text" placeholder="标题" aria-label="笔记标题">
+          <span class="status" id="saveStatus">已保存</span>
+          <button class="delete-button" id="deleteNoteButton" type="button">删除</button>
+        </div>
+        <textarea class="body-input" id="bodyInput" placeholder="开始记录..." aria-label="笔记正文"></textarea>
+      </div>
+      <div class="empty-state" id="emptyState">
+        <div>
+          <strong>没有找到笔记</strong>
+          <span>新建一条，或换个关键词搜索。</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const storageKey = "simple-notes-v1";
+    const fallbackNotes = [
+      {
+        id: crypto.randomUUID(),
+        title: "欢迎使用笔记",
+        body: "左侧管理笔记，右侧编辑内容。所有更改会自动保存在当前浏览器中。",
+        updatedAt: Date.now()
+      }
+    ];
+
+    const elements = {
+      noteCount: document.querySelector("#noteCount"),
+      searchInput: document.querySelector("#searchInput"),
+      newNoteButton: document.querySelector("#newNoteButton"),
+      notesList: document.querySelector("#notesList"),
+      editorShell: document.querySelector("#editorShell"),
+      emptyState: document.querySelector("#emptyState"),
+      titleInput: document.querySelector("#titleInput"),
+      bodyInput: document.querySelector("#bodyInput"),
+      saveStatus: document.querySelector("#saveStatus"),
+      deleteNoteButton: document.querySelector("#deleteNoteButton")
+    };
+
+    let notes = loadNotes();
+    let activeId = notes[0]?.id || null;
+    let saveTimer = null;
+
+    function loadNotes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        return Array.isArray(saved) && saved.length ? saved : fallbackNotes;
+      } catch {
+        return fallbackNotes;
+      }
+    }
+
+    function persistNotes() {
+      localStorage.setItem(storageKey, JSON.stringify(notes));
+      elements.saveStatus.textContent = "已保存";
+    }
+
+    function scheduleSave() {
+      elements.saveStatus.textContent = "正在保存...";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(persistNotes, 180);
+    }
+
+    function formatDate(timestamp) {
+      return new Intl.DateTimeFormat("zh-CN", {
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(timestamp);
+    }
+
+    function getFilteredNotes() {
+      const keyword = elements.searchInput.value.trim().toLowerCase();
+      const sorted = [...notes].sort((a, b) => b.updatedAt - a.updatedAt);
+      if (!keyword) return sorted;
+      return sorted.filter(note => {
+        return `${note.title} ${note.body}`.toLowerCase().includes(keyword);
+      });
+    }
+
+    function getActiveNote() {
+      return notes.find(note => note.id === activeId) || null;
+    }
+
+    function renderList() {
+      const filteredNotes = getFilteredNotes();
+      elements.notesList.innerHTML = "";
+      elements.noteCount.textContent = `${notes.length} 条`;
+
+      filteredNotes.forEach(note => {
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `note-item${note.id === activeId ? " active" : ""}`;
+        button.dataset.id = note.id;
+        button.innerHTML = `
+          <span class="note-title"></span>
+          <span class="note-preview"></span>
+          <span class="note-date"></span>
+        `;
+        button.querySelector(".note-title").textContent = note.title || "未命名笔记";
+        button.querySelector(".note-preview").textContent = note.body || "空白内容";
+        button.querySelector(".note-date").textContent = formatDate(note.updatedAt);
+        li.appendChild(button);
+        elements.notesList.appendChild(li);
+      });
+
+      const activeStillVisible = filteredNotes.some(note => note.id === activeId);
+      if (!activeStillVisible && filteredNotes.length) {
+        activeId = filteredNotes[0].id;
+      }
+
+      renderEditor();
+    }
+
+    function renderEditor() {
+      const activeNote = getActiveNote();
+      const hasVisibleNote = Boolean(activeNote) && getFilteredNotes().some(note => note.id === activeNote.id);
+
+      elements.editorShell.hidden = !hasVisibleNote;
+      elements.emptyState.classList.toggle("visible", !hasVisibleNote);
+
+      if (!hasVisibleNote) return;
+
+      elements.titleInput.value = activeNote.title;
+      elements.bodyInput.value = activeNote.body;
+      elements.saveStatus.textContent = "已保存";
+    }
+
+    function createNote() {
+      const note = {
+        id: crypto.randomUUID(),
+        title: "新笔记",
+        body: "",
+        updatedAt: Date.now()
+      };
+      notes.unshift(note);
+      activeId = note.id;
+      elements.searchInput.value = "";
+      persistNotes();
+      renderList();
+      elements.titleInput.focus();
+      elements.titleInput.select();
+    }
+
+    function updateActiveNote(changes) {
+      const activeNote = getActiveNote();
+      if (!activeNote) return;
+      Object.assign(activeNote, changes, { updatedAt: Date.now() });
+      scheduleSave();
+      renderList();
+    }
+
+    function deleteActiveNote() {
+      const activeNote = getActiveNote();
+      if (!activeNote) return;
+      const confirmed = confirm(`删除“${activeNote.title || "未命名笔记"}”？`);
+      if (!confirmed) return;
+      notes = notes.filter(note => note.id !== activeId);
+      activeId = getFilteredNotes()[0]?.id || null;
+      persistNotes();
+      renderList();
+      if (!notes.length) createNote();
+    }
+
+    elements.newNoteButton.addEventListener("click", createNote);
+    elements.searchInput.addEventListener("input", renderList);
+    elements.notesList.addEventListener("click", event => {
+      const item = event.target.closest(".note-item");
+      if (!item) return;
+      activeId = item.dataset.id;
+      renderList();
+    });
+    elements.titleInput.addEventListener("input", event => {
+      updateActiveNote({ title: event.target.value });
+    });
+    elements.bodyInput.addEventListener("input", event => {
+      updateActiveNote({ body: event.target.value });
+    });
+    elements.deleteNoteButton.addEventListener("click", deleteActiveNote);
+
+    renderList();
+    persistNotes();
+  </script>
+</body>
+</html>
